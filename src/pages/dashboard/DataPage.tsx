@@ -142,8 +142,12 @@ export default function DataPage() {
       setPendingAction(action);
       setShowPinDialog(true);
     } else {
-      setPendingAction(action);
-      executePendingAction();
+      toast({
+        variant: "destructive",
+        title: "PIN Required",
+        description: "Please set a Buy Data PIN in Settings to secure your purchases.",
+      });
+      return;
     }
   };
 

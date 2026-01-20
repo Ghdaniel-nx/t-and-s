@@ -251,12 +251,12 @@ export default function SettingsPage() {
       <Dialog open={!!showPinDialog} onOpenChange={() => { setShowPinDialog(null); setPinValue(""); }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Set {showPinDialog === 'transaction' ? 'Transaction' : 'Buy Data'} PIN</DialogTitle>
+            <DialogTitle>{settings[showPinDialog === 'transaction' ? 'transactionPin' : 'buyDataPin'] ? 'Update' : 'Set'} {showPinDialog === 'transaction' ? 'Transaction' : 'Buy Data'} PIN</DialogTitle>
             <DialogDescription>Enter a 4-digit PIN</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 mt-4">
             <Input type="password" maxLength={4} placeholder="••••" value={pinValue} onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ''))} className="text-center text-2xl tracking-widest" />
-            <Button onClick={handleSetPin} className="w-full">Set PIN</Button>
+            <Button onClick={handleSetPin} className="w-full">{settings[showPinDialog === 'transaction' ? 'transactionPin' : 'buyDataPin'] ? 'Update' : 'Set'} PIN</Button>
           </div>
         </DialogContent>
       </Dialog>

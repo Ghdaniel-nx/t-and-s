@@ -17,6 +17,7 @@ export default function SignUp() {
     username: "",
     email: "",
     password: "",
+    confirmPassword: "",
     region: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,6 +41,12 @@ export default function SignUp() {
       newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
       newErrors.password = "Password must be at least 6 characters";
+    }
+    
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password";
+    } else if (formData.confirmPassword !== formData.password) {
+      newErrors.confirmPassword = "Passwords do not match";
     }
     
     if (!formData.region) {
@@ -174,6 +181,24 @@ export default function SignUp() {
                 <p className="text-sm text-destructive flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
                   {errors.password}
+                </p>
+              )}
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm Password</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Confirm your password"
+                value={formData.confirmPassword}
+                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                className={errors.confirmPassword ? "border-destructive" : ""}
+              />
+              {errors.confirmPassword && (
+                <p className="text-sm text-destructive flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.confirmPassword}
                 </p>
               )}
             </div>
