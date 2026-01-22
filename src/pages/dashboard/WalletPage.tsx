@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { 
-  Wallet, 
-  Plus, 
-  ArrowDownLeft, 
-  ArrowUpRight, 
+import {
+  Wallet,
+  Plus,
+  ArrowDownLeft,
+  ArrowUpRight,
   Filter,
   Clock,
   Wifi,
@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { storage, type Transaction, type WalletBalance } from "@/lib/storage";
+import { walletService } from "@/services/wallet.service"; // Import service
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -50,12 +51,25 @@ export default function WalletPage() {
   const [filter, setFilter] = useState<string>("all");
 
   useEffect(() => {
+    // Hybrid Strategy: Initial load from storage
     setWallet(storage.getWallet());
     setTransactions(storage.getTransactions());
+
+    // Async fetch from backend
+    const fetchWallet = async () => {
+      try {
+        const balance = await walletService.getBalance();
+        setWallet(balance);
+      } catch (error) {
+        console.error("Failed to fetch wallet balance:", error);
+      }
+    };
+
+    fetchWallet();
   }, []);
 
-  const filteredTransactions = filter === "all" 
-    ? transactions 
+  const filteredTransactions = filter === "all"
+    ? transactions
     : transactions.filter(tx => tx.type === filter);
 
   const handleFund = async () => {
@@ -70,19 +84,19 @@ export default function WalletPage() {
     }
 
     setIsLoading(true);
-    
+
     // Simulate payment processing
     await new Promise(resolve => setTimeout(resolve, 2000));
-    
+
     storage.fundWallet(amount);
     setWallet(storage.getWallet());
     setTransactions(storage.getTransactions());
-    
+
     toast({
       title: "Wallet funded!",
       description: `${formatNaira(amount)} has been added to your wallet.`,
     });
-    
+
     setIsLoading(false);
     setShowFundDialog(false);
     setFundAmount("");
@@ -150,7 +164,7 @@ export default function WalletPage() {
       <div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
           <h2 className="text-lg font-semibold text-foreground">Transaction History</h2>
-          
+
           <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
             {["all", "wallet", "data", "call"].map((type) => (
               <button
@@ -158,8 +172,8 @@ export default function WalletPage() {
                 onClick={() => setFilter(type)}
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap",
-                  filter === type 
-                    ? "bg-primary text-primary-foreground" 
+                  filter === type
+                    ? "bg-primary text-primary-foreground"
                     : "bg-secondary text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -174,7 +188,7 @@ export default function WalletPage() {
             {filteredTransactions.map((tx) => {
               const Icon = getTransactionIcon(tx.type);
               const colorClass = getTransactionColor(tx.type);
-              
+
               return (
                 <div key={tx.id} className="flex items-center gap-4 p-4">
                   <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", colorClass)}>
@@ -199,8 +213,8 @@ export default function WalletPage() {
                     <p className={cn(
                       "text-xs capitalize",
                       tx.status === "completed" ? "text-success" :
-                      tx.status === "pending" ? "text-warning" :
-                      "text-destructive"
+                        tx.status === "pending" ? "text-warning" :
+                          "text-destructive"
                     )}>
                       {tx.status}
                     </p>
@@ -283,9 +297,9 @@ export default function WalletPage() {
                 ))}
               </div>
 
-              <Button 
-                onClick={handleFund} 
-                disabled={isLoading || !fundAmount} 
+              <Button
+                onClick={handleFund}
+                disabled={isLoading || !fundAmount}
                 className="w-full"
               >
                 {isLoading ? "Processing..." : `Fund ${fundAmount ? formatNaira(parseFloat(fundAmount)) : "Wallet"}`}

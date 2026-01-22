@@ -4,16 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Wifi, ArrowLeft, AlertCircle } from "lucide-react";
-import { storage } from "@/lib/storage";
+import { Wifi, ArrowLeft, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { storage } from "@/lib/storage"; // kept for hybrid sync
 import { nigerianStates } from "@/lib/nigerianStates";
 import { useToast } from "@/hooks/use-toast";
+import { authService } from "@/services/auth.service";
 
 export default function SignUp() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
+    name: "",
     username: "",
     email: "",
     password: "",
@@ -21,83 +23,103 @@ export default function SignUp() {
     region: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Full Name is required";
+    }
+
     if (!formData.username.trim()) {
       newErrors.username = "Username is required";
     } else if (formData.username.length < 3) {
       newErrors.username = "Username must be at least 3 characters";
     }
-    
+
     if (!formData.email.trim()) {
       newErrors.email = "Email is required";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "Please enter a valid email";
     }
-    
+
     if (!formData.password) {
       newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
       newErrors.password = "Password must be at least 6 characters";
     }
-    
+
     if (!formData.confirmPassword) {
       newErrors.confirmPassword = "Please confirm your password";
     } else if (formData.confirmPassword !== formData.password) {
       newErrors.confirmPassword = "Passwords do not match";
     }
-    
+
     if (!formData.region) {
       newErrors.region = "Please select your state";
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!validate()) return;
-    
-    setIsLoading(true);
-    
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    try {
-      // Check if email already exists
-      const existingUsers = storage.getAllUsers();
-      if (existingUsers.some(u => u.email === formData.email)) {
-        toast({
-          variant: "destructive",
-          title: "Email already registered",
-          description: "Please sign in or use a different email.",
-        });
-        setIsLoading(false);
-        return;
-      }
 
-      storage.register(
-        formData.username,
-        formData.email,
-        formData.password,
-        formData.region
-      );
-      
+    if (!validate()) return;
+
+    setIsLoading(true);
+
+    // Simulate API delay
+    // await new Promise(resolve => setTimeout(resolve, 1000));
+
+    try {
+      // API Registration
+      const response = await authService.register({
+        name: formData.name,
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        password_confirmation: formData.confirmPassword,
+        region: formData.region,
+      });
+
+      // Hybrid Sync Strategy:
+      // 1. Save Real Token
+      localStorage.setItem('access_token', response.access_token);
+
+      // 2. Mock Compatibility (Sync to storage.ts)
+      // Create user object compatible with storage.ts
+      const mockUser = {
+        id: String(response.user.id),
+        username: response.user.username,
+        email: response.user.email,
+        region: response.user.region || formData.region,
+        tier: 'essential' as const,
+        createdAt: new Date().toISOString(),
+        isActive: true,
+      };
+
+      // Inject into mock storage
+      storage.setUser(mockUser as any);
+      // Manually set mock token to enable storage.isAuthenticated()
+      localStorage.setItem('ts_data_auth_token', `token_${Date.now()}`);
+
       toast({
         title: "Welcome to T&S Data!",
         description: "Your account has been created successfully.",
       });
-      
+
       navigate("/dashboard");
-    } catch (error) {
+    } catch (error: any) {
+      console.error(error);
+      const message = error.response?.data?.message || "Registration failed. Please try again.";
       toast({
         variant: "destructive",
         title: "Registration failed",
-        description: "Something went wrong. Please try again.",
+        description: message,
       });
     } finally {
       setIsLoading(false);
@@ -109,29 +131,46 @@ export default function SignUp() {
       {/* Left side - Form */}
       <div className="flex-1 flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8 xl:px-12">
         <div className="mx-auto w-full max-w-md">
-          <Link 
-            to="/" 
+          <Link
+            to="/"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to home
           </Link>
-          
+
           <div className="flex items-center gap-2 mb-8">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
               <Wifi className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="text-xl font-semibold text-foreground">T&S Data</span>
           </div>
-          
+
           <h1 className="text-2xl font-bold text-foreground mb-2">
             Create your account
           </h1>
           <p className="text-muted-foreground mb-8">
             Join thousands of professionals who trust T&S Data for reliable connectivity.
           </p>
-          
+
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                id="name"
+                placeholder="John Doe"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={errors.name ? "border-destructive" : ""}
+              />
+              {errors.name && (
+                <p className="text-sm text-destructive flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
               <Input
@@ -148,7 +187,7 @@ export default function SignUp() {
                 </p>
               )}
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -166,17 +205,30 @@ export default function SignUp() {
                 </p>
               )}
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Create a strong password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className={errors.password ? "border-destructive" : ""}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Create a strong password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className={errors.password ? "border-destructive pr-10" : "pr-10"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
               {errors.password && (
                 <p className="text-sm text-destructive flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
@@ -184,17 +236,30 @@ export default function SignUp() {
                 </p>
               )}
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                className={errors.confirmPassword ? "border-destructive" : ""}
-              />
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm your password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  className={errors.confirmPassword ? "border-destructive pr-10" : "pr-10"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
               {errors.confirmPassword && (
                 <p className="text-sm text-destructive flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />
@@ -202,11 +267,11 @@ export default function SignUp() {
                 </p>
               )}
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="region">State</Label>
-              <Select 
-                value={formData.region} 
+              <Select
+                value={formData.region}
                 onValueChange={(value) => setFormData({ ...formData, region: value })}
               >
                 <SelectTrigger className={errors.region ? "border-destructive" : ""}>
@@ -230,12 +295,12 @@ export default function SignUp() {
                 </p>
               )}
             </div>
-            
+
             <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
               {isLoading ? "Creating account..." : "Create account"}
             </Button>
           </form>
-          
+
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link to="/signin" className="font-medium text-foreground hover:underline">
@@ -244,7 +309,7 @@ export default function SignUp() {
           </p>
         </div>
       </div>
-      
+
       {/* Right side - Branding */}
       <div className="hidden lg:flex lg:flex-1 bg-primary items-center justify-center p-12">
         <div className="max-w-md text-center">

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { 
-  Wifi, 
-  Wallet, 
-  ArrowUpRight, 
-  Phone, 
-  Users, 
-  Zap, 
+import {
+  Wifi,
+  Wallet,
+  ArrowUpRight,
+  Phone,
+  Users,
+  Zap,
   Crown,
   TrendingUp,
   Clock
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { TierBadge } from "@/components/TierBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { storage, type Transaction, type WalletBalance } from "@/lib/storage";
+import { walletService } from "@/services/wallet.service";
 import { cn } from "@/lib/utils";
 
 function formatNaira(amount: number): string {
@@ -36,7 +37,7 @@ function formatRelativeTime(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
+
   if (diffInSeconds < 60) return "Just now";
   if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
   if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
@@ -49,8 +50,22 @@ export default function DashboardHome() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   useEffect(() => {
+    // Hybrid Strategy: Load from storage first (instant), then update from API
     setWallet(storage.getWallet());
     setTransactions(storage.getTransactions().slice(0, 5));
+
+    const fetchWallet = async () => {
+      try {
+        const balance = await walletService.getBalance();
+        setWallet(balance);
+        // Optimize: Update local storage with fresh data for next reload
+        // storage.setWallet(balance); 
+      } catch (error) {
+        console.error("Failed to fetch wallet balance:", error);
+      }
+    };
+
+    fetchWallet();
   }, []);
 
   if (!user) return null;
@@ -110,8 +125,8 @@ export default function DashboardHome() {
           <p className="text-3xl font-bold mb-1">
             {formatNaira(wallet.naira)}
           </p>
-          <Link 
-            to="/dashboard/wallet" 
+          <Link
+            to="/dashboard/wallet"
             className="text-sm text-white/70 hover:text-white inline-flex items-center gap-1"
           >
             Fund wallet <ArrowUpRight className="w-3 h-3" />
@@ -172,14 +187,14 @@ export default function DashboardHome() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
-          <Link 
-            to="/dashboard/wallet" 
+          <Link
+            to="/dashboard/wallet"
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             View all
           </Link>
         </div>
-        
+
         {transactions.length > 0 ? (
           <div className="premium-card divide-y divide-border">
             {transactions.map((tx) => (
@@ -187,14 +202,14 @@ export default function DashboardHome() {
                 <div className={cn(
                   "w-10 h-10 rounded-xl flex items-center justify-center",
                   tx.type === "data" ? "bg-blue-100 text-blue-600" :
-                  tx.type === "wallet" ? "bg-green-100 text-green-600" :
-                  tx.type === "call" ? "bg-purple-100 text-purple-600" :
-                  "bg-muted text-muted-foreground"
+                    tx.type === "wallet" ? "bg-green-100 text-green-600" :
+                      tx.type === "call" ? "bg-purple-100 text-purple-600" :
+                        "bg-muted text-muted-foreground"
                 )}>
                   {tx.type === "data" ? <Wifi className="w-5 h-5" /> :
-                   tx.type === "wallet" ? <TrendingUp className="w-5 h-5" /> :
-                   tx.type === "call" ? <Phone className="w-5 h-5" /> :
-                   <Wallet className="w-5 h-5" />}
+                    tx.type === "wallet" ? <TrendingUp className="w-5 h-5" /> :
+                      tx.type === "call" ? <Phone className="w-5 h-5" /> :
+                        <Wallet className="w-5 h-5" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">
@@ -215,8 +230,8 @@ export default function DashboardHome() {
                   <p className={cn(
                     "text-xs capitalize",
                     tx.status === "completed" ? "text-success" :
-                    tx.status === "pending" ? "text-warning" :
-                    "text-destructive"
+                      tx.status === "pending" ? "text-warning" :
+                        "text-destructive"
                   )}>
                     {tx.status}
                   </p>

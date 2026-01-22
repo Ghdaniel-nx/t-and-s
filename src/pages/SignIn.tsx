@@ -3,9 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Wifi, ArrowLeft, AlertCircle } from "lucide-react";
-import { storage } from "@/lib/storage";
+import { Wifi, ArrowLeft, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { storage } from "@/lib/storage"; // kept for hybrid sync
 import { useToast } from "@/hooks/use-toast";
+import { authService } from "@/services/auth.service";
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -16,31 +17,53 @@ export default function SignIn() {
     password: "",
   });
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    
+
     if (!formData.email || !formData.password) {
       setError("Please fill in all fields");
       return;
     }
-    
+
     setIsLoading(true);
-    
+
     // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const user = storage.login(formData.email, formData.password);
-    
-    if (user) {
+    // await new Promise(resolve => setTimeout(resolve, 1000));
+
+    try {
+      const response = await authService.login(formData);
+
+      // Hybrid Sync Strategy:
+      // 1. Save Real Token
+      localStorage.setItem('access_token', response.access_token);
+
+      // 2. Mock Compatibility (Sync to storage.ts)
+      const mockUser = {
+        id: String(response.user.id),
+        username: response.user.username,
+        email: response.user.email,
+        region: response.user.region || 'unknown',
+        tier: 'essential' as const,
+        createdAt: new Date().toISOString(),
+        isActive: true,
+      };
+
+      storage.setUser(mockUser as any);
+      localStorage.setItem('ts_data_auth_token', `token_${Date.now()}`);
+
       toast({
-        title: `Welcome back, ${user.username}!`,
+        title: `Welcome back, ${response.user.username}!`,
         description: "You've successfully signed in.",
       });
       navigate("/dashboard");
-    } else {
-      setError("Invalid email or password. If you don't have an account, please sign up first.");
+    } catch (error: any) {
+      console.error(error);
+      const message = error.response?.data?.message || "Invalid email or password.";
+      setError(message);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -61,39 +84,39 @@ export default function SignIn() {
           </p>
         </div>
       </div>
-      
+
       {/* Right side - Form */}
       <div className="flex-1 flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8 xl:px-12">
         <div className="mx-auto w-full max-w-md">
-          <Link 
-            to="/" 
+          <Link
+            to="/"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to home
           </Link>
-          
+
           <div className="flex items-center gap-2 mb-8">
             <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
               <Wifi className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="text-xl font-semibold text-foreground">T&S Data</span>
           </div>
-          
+
           <h1 className="text-2xl font-bold text-foreground mb-2">
             Welcome back
           </h1>
           <p className="text-muted-foreground mb-8">
             Sign in to your account to continue.
           </p>
-          
+
           {error && (
             <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-2">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               {error}
             </div>
           )}
-          
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -105,7 +128,7 @@ export default function SignIn() {
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
             </div>
-            
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
@@ -113,20 +136,34 @@ export default function SignIn() {
                   Forgot password?
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Enter your password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
-            
+
             <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
               {isLoading ? "Signing in..." : "Sign in"}
             </Button>
           </form>
-          
+
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Don't have an account?{" "}
             <Link to="/signup" className="font-medium text-foreground hover:underline">

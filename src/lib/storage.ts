@@ -180,9 +180,9 @@ const setItem = <T>(key: string, value: T): void => {
 export const storage = {
   // All Users Management
   getAllUsers: (): User[] => getItem<User[]>(KEYS.USERS, []),
-  
+
   setAllUsers: (users: User[]): void => setItem(KEYS.USERS, users),
-  
+
   getUserById: (id: string): User | null => {
     const users = storage.getAllUsers();
     return users.find(u => u.id === id) || null;
@@ -194,7 +194,7 @@ export const storage = {
     if (!userId) return null;
     return storage.getUserById(userId);
   },
-  
+
   setUser: (user: User): void => {
     const users = storage.getAllUsers();
     const index = users.findIndex(u => u.id === user.id);
@@ -206,16 +206,16 @@ export const storage = {
     storage.setAllUsers(users);
     localStorage.setItem(KEYS.CURRENT_USER_ID, user.id);
   },
-  
+
   clearUser: (): void => {
     localStorage.removeItem(KEYS.CURRENT_USER_ID);
     localStorage.removeItem(KEYS.AUTH_TOKEN);
   },
-  
+
   isAuthenticated: (): boolean => {
     return !!localStorage.getItem(KEYS.AUTH_TOKEN) && !!localStorage.getItem(KEYS.CURRENT_USER_ID);
   },
-  
+
   login: (email: string, password: string): User | null => {
     const users = storage.getAllUsers();
     const user = users.find(u => u.email === email && u.password === password);
@@ -230,7 +230,7 @@ export const storage = {
     }
     return null;
   },
-  
+
   register: (username: string, email: string, password: string, region: string): User => {
     const userId = `user_${Date.now()}`;
     const user: User = {
@@ -243,25 +243,25 @@ export const storage = {
       createdAt: new Date().toISOString(),
       isActive: true,
     };
-    
+
     const users = storage.getAllUsers();
     users.push(user);
     storage.setAllUsers(users);
-    
+
     setItem(KEYS.AUTH_TOKEN, `token_${Date.now()}`);
     localStorage.setItem(KEYS.CURRENT_USER_ID, userId);
-    
+
     // Initialize wallet for this user
     const wallets = getItem<Record<string, WalletBalance>>(KEYS.WALLETS, {});
     wallets[userId] = { naira: 0, data: 0 };
     setItem(KEYS.WALLETS, wallets);
-    
+
     // Initialize tier history
     storage.addTierHistory(userId, 'essential', 'Initial registration');
-    
+
     return user;
   },
-  
+
   logout: (): void => {
     localStorage.removeItem(KEYS.AUTH_TOKEN);
     localStorage.removeItem(KEYS.CURRENT_USER_ID);
@@ -279,7 +279,7 @@ export const storage = {
   clearSelectedNetwork: (): void => {
     localStorage.removeItem(KEYS.SELECTED_NETWORK);
   },
-  
+
   // Wallet (per-user)
   getWallet: (): WalletBalance => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
@@ -292,7 +292,7 @@ export const storage = {
     const wallets = getItem<Record<string, WalletBalance>>(KEYS.WALLETS, {});
     return wallets[userId] || { naira: 0, data: 0 };
   },
-  
+
   setWallet: (wallet: WalletBalance): void => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
     if (!userId) return;
@@ -306,7 +306,7 @@ export const storage = {
     wallets[userId] = wallet;
     setItem(KEYS.WALLETS, wallets);
   },
-  
+
   fundWallet: (amount: number): void => {
     const wallet = storage.getWallet();
     wallet.naira += amount;
@@ -320,26 +320,26 @@ export const storage = {
       createdAt: new Date().toISOString(),
     });
   },
-  
+
   buyData: (bundle: DataBundle, network: NetworkProvider, isGift = false, recipientId?: string, scheduleConfig?: ScheduleConfig): boolean => {
     const wallet = storage.getWallet();
     if (wallet.naira < bundle.price) return false;
-    
+
     wallet.naira -= bundle.price;
-    
+
     const targetUserId = isGift && recipientId ? recipientId : localStorage.getItem(KEYS.CURRENT_USER_ID)!;
     const currentUserId = localStorage.getItem(KEYS.CURRENT_USER_ID)!;
     const currentUser = storage.getUser();
-    
+
     // If not scheduled, add data immediately
     if (!scheduleConfig) {
       const targetWallet = storage.getWalletByUserId(targetUserId);
       targetWallet.data += bundle.size;
       storage.setWalletByUserId(targetUserId, targetWallet);
     }
-    
+
     storage.setWallet(wallet);
-    
+
     // Record purchase
     const purchase: DataPurchase = {
       id: `purchase_${Date.now()}`,
@@ -358,11 +358,11 @@ export const storage = {
       deliveredAmount: scheduleConfig ? 0 : bundle.size,
     };
     storage.addDataPurchase(purchase);
-    
-    const description = isGift 
+
+    const description = isGift
       ? `Gift: ${bundle.name} (${bundle.size}GB) to ${purchase.recipientUsername}${scheduleConfig ? ' (Scheduled)' : ''}`
       : `Purchased ${bundle.name} (${bundle.size}GB)${scheduleConfig ? ' (Scheduled)' : ''}`;
-    
+
     storage.addTransaction({
       id: `txn_${Date.now()}`,
       type: isGift ? 'gift' : 'data',
@@ -372,7 +372,7 @@ export const storage = {
       createdAt: new Date().toISOString(),
       network,
     });
-    
+
     // Create notification for recipient if this is a gift
     if (isGift && recipientId) {
       storage.addNotification(recipientId, {
@@ -382,10 +382,10 @@ export const storage = {
         data: { senderUsername: currentUser?.username, size: bundle.size, isScheduled: !!scheduleConfig },
       });
     }
-    
+
     // Recalculate tier after purchase
     storage.recalculateTier();
-    
+
     return true;
   },
 
@@ -435,7 +435,7 @@ export const storage = {
     cutoffDate.setDate(cutoffDate.getDate() - windowDays);
 
     const recentPurchases = purchases.filter(p => new Date(p.createdAt) >= cutoffDate);
-    
+
     const totalGB = recentPurchases.reduce((sum, p) => sum + p.size, 0);
     const purchaseCount = recentPurchases.length;
     const avgSize = purchaseCount > 0 ? totalGB / purchaseCount : 0;
@@ -448,8 +448,8 @@ export const storage = {
     // Check purchase frequency (days between purchases)
     let maxGapDays = 0;
     for (let i = 1; i < sortedPurchases.length; i++) {
-      const gap = (new Date(sortedPurchases[i].createdAt).getTime() - 
-                   new Date(sortedPurchases[i-1].createdAt).getTime()) / (1000 * 60 * 60 * 24);
+      const gap = (new Date(sortedPurchases[i].createdAt).getTime() -
+        new Date(sortedPurchases[i - 1].createdAt).getTime()) / (1000 * 60 * 60 * 24);
       maxGapDays = Math.max(maxGapDays, gap);
     }
 
@@ -463,21 +463,21 @@ export const storage = {
 
     if (hasSingleLargePurchase || hasHighTotal || hasConsistentElite) {
       newTier = 'executive';
-      tierReason = hasSingleLargePurchase ? 'Single purchase ≥50GB' : 
-                   hasHighTotal ? 'Total ≥80GB in window' : 'Consistent Elite behavior';
+      tierReason = hasSingleLargePurchase ? 'Single purchase ≥50GB' :
+        hasHighTotal ? 'Total ≥80GB in window' : 'Consistent Elite behavior';
     }
     // Elite qualification
-    else if (purchaseCount >= 2 && 
-             recentPurchases.filter(p => p.size >= 15).length >= 2 &&
-             totalGB >= 30 &&
-             maxGapDays <= 15) {
+    else if (purchaseCount >= 2 &&
+      recentPurchases.filter(p => p.size >= 15).length >= 2 &&
+      totalGB >= 30 &&
+      maxGapDays <= 15) {
       newTier = 'elite';
       tierReason = 'Multiple 15GB+ purchases, total ≥30GB';
     }
     // Pro qualification
-    else if (purchaseCount >= 3 && 
-             recentPurchases.filter(p => p.size >= 5).length >= 3 &&
-             totalGB >= 10) {
+    else if (purchaseCount >= 3 &&
+      recentPurchases.filter(p => p.size >= 5).length >= 3 &&
+      totalGB >= 10) {
       newTier = 'pro';
       tierReason = 'Multiple 5GB+ purchases, total ≥10GB';
     }
@@ -521,7 +521,7 @@ export const storage = {
       storage.addTierHistory(userId, newTier, tierReason);
     }
   },
-  
+
   // Transactions (per-user)
   getTransactions: (): Transaction[] => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
@@ -532,11 +532,11 @@ export const storage = {
 
   getAllTransactions: (): Transaction[] => {
     const allTxns = getItem<Record<string, Transaction[]>>(KEYS.TRANSACTIONS, {});
-    return Object.values(allTxns).flat().sort((a, b) => 
+    return Object.values(allTxns).flat().sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   },
-  
+
   addTransaction: (transaction: Transaction): void => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
     if (!userId) return;
@@ -545,7 +545,7 @@ export const storage = {
     allTxns[userId].unshift(transaction);
     setItem(KEYS.TRANSACTIONS, allTxns);
   },
-  
+
   // Calls (per-user)
   getCalls: (): CallRecord[] => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
@@ -556,11 +556,11 @@ export const storage = {
 
   getAllCalls: (): CallRecord[] => {
     const allCalls = getItem<Record<string, CallRecord[]>>(KEYS.CALLS, {});
-    return Object.values(allCalls).flat().sort((a, b) => 
+    return Object.values(allCalls).flat().sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   },
-  
+
   addCall: (call: CallRecord): void => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
     if (!userId) return;
@@ -579,7 +579,7 @@ export const storage = {
     if (!userId) return null;
 
     const streaks = getItem<CallStreak[]>(KEYS.CALL_STREAKS, []);
-    return streaks.find(s => 
+    return streaks.find(s =>
       (s.user1Id === userId && s.user2Id === friendId) ||
       (s.user1Id === friendId && s.user2Id === userId)
     ) || null;
@@ -595,8 +595,8 @@ export const storage = {
 
     const streaks = getItem<CallStreak[]>(KEYS.CALL_STREAKS, []);
     const today = new Date().toISOString().split('T')[0];
-    
-    let existingIndex = streaks.findIndex(s => 
+
+    let existingIndex = streaks.findIndex(s =>
       (s.user1Id === userId && s.user2Id === friendId) ||
       (s.user1Id === friendId && s.user2Id === userId)
     );
@@ -669,7 +669,7 @@ export const storage = {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
     const user = storage.getUser();
     const toUser = storage.getUserById(toUserId);
-    
+
     if (!userId || !user || !toUser) return false;
     if (userId === toUserId) return false;
 
@@ -678,7 +678,7 @@ export const storage = {
 
     // Check if request already exists
     const requests = getItem<FriendRequest[]>(KEYS.FRIEND_REQUESTS, []);
-    const existing = requests.find(r => 
+    const existing = requests.find(r =>
       (r.fromUserId === userId && r.toUserId === toUserId) ||
       (r.fromUserId === toUserId && r.toUserId === userId)
     );
@@ -747,7 +747,7 @@ export const storage = {
     if (!userId) return false;
 
     const friendships = getItem<Friendship[]>(KEYS.FRIENDSHIPS, []);
-    return friendships.some(f => 
+    return friendships.some(f =>
       (f.user1Id === userId && f.user2Id === otherUserId) ||
       (f.user1Id === otherUserId && f.user2Id === userId)
     );
@@ -758,7 +758,7 @@ export const storage = {
     if (!userId) return;
 
     const friendships = getItem<Friendship[]>(KEYS.FRIENDSHIPS, []);
-    const filtered = friendships.filter(f => 
+    const filtered = friendships.filter(f =>
       !((f.user1Id === userId && f.user2Id === friendId) ||
         (f.user1Id === friendId && f.user2Id === userId))
     );
@@ -786,10 +786,10 @@ export const storage = {
     allSettings[userId] = { ...allSettings[userId], ...settings } as UserSettings;
     setItem(KEYS.USER_SETTINGS, allSettings);
   },
-  
+
   // Bundles (for admin)
   getBundles: (): DataBundle[] => getItem<DataBundle[]>(KEYS.BUNDLES, getDefaultBundles()),
-  
+
   setBundles: (bundles: DataBundle[]): void => setItem(KEYS.BUNDLES, bundles),
 
   // Admin
