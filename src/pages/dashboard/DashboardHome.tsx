@@ -12,7 +12,7 @@ import {
   Clock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TierBadge } from "@/components/TierBadge";
+import { TierBadge } from "@/components/user/TierBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { storage, type Transaction, type WalletBalance } from "@/lib/storage";
 import { walletService } from "@/services/wallet.service";

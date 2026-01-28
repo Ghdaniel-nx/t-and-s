@@ -6,9 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { storage, type DataBundle, type WalletBalance, type NetworkProvider, type ScheduleConfig } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import NetworkSelector from "@/components/data/NetworkSelector";
-import ScheduleDataDialog from "@/components/data/ScheduleDataDialog";
-import GiftDataDialog from "@/components/data/GiftDataDialog";
+import NetworkSelector from "@/components/user/data/NetworkSelector";
+import ScheduleDataDialog from "@/components/user/data/ScheduleDataDialog";
+import GiftDataDialog from "@/components/user/data/GiftDataDialog";
 
 function formatNaira(amount: number): string {
   return new Intl.NumberFormat("en-NG", {

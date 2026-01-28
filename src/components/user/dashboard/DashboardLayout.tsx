@@ -14,7 +14,7 @@ import {
   Bell
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TierBadge } from "@/components/TierBadge";
+import { TierBadge } from "@/components/user/TierBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";

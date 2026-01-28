@@ -33,44 +33,14 @@ export default function AdminLogin() {
       const response = await authService.adminLogin(formData);
       console.log('Admin login response:', response);
 
-      // Hybrid Sync Strategy:
-      // 1. Save Real Token
+      // Proper Backend Integration:
       if (response.access_token) {
         localStorage.setItem('admin_token', response.access_token);
-      }
-
-      // 2. Fetch User Profile if not in login response
-      let user = response.user || response.admin;
-      if (!user && response.access_token) {
-        try {
-          user = await authService.getAdminProfile();
-        } catch (profileError) {
-          console.error('Failed to fetch admin profile:', profileError);
-        }
-      }
-
-      // 3. Mock Compatibility (Sync to storage.ts)
-      if (user) {
-        const mockAdmin = {
-          id: String(user.id),
-          username: user.username || user.name || user.email.split('@')[0],
-          email: user.email,
-          region: user.region || 'admin',
-          tier: 'admin' as any,
-          createdAt: new Date().toISOString(),
-          isActive: true,
-        };
-
-        storage.setUser(mockAdmin as any);
-        localStorage.setItem('ts_data_auth_token', `admin_token_${Date.now()}`);
+        toast.success("Welcome, Admin");
+        navigate("/admin/dashboard");
       } else {
-        console.warn('Could not determine admin user. Token stored, but profile sync skipped.');
-        localStorage.setItem('ts_data_auth_token', `admin_token_${Date.now()}`);
+        throw new Error("Login failed: No access token received");
       }
-
-      storage.setAdminLoggedIn(true);
-      toast.success("Welcome, Admin");
-      navigate("/admin/dashboard");
     } catch (error: any) {
       console.error(error);
       const message = error.response?.data?.message || "Invalid admin credentials";

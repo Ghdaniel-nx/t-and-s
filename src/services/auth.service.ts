@@ -18,6 +18,7 @@ export interface RegisterData {
 export interface User {
     id: string | number; // Support both for compatibility
     username: string;
+    name?: string;
     email: string;
     region?: string;
     tier?: string;
@@ -25,6 +26,7 @@ export interface User {
     email_verified_at?: string;
     created_at: string;
     updated_at: string;
+    isActive?: boolean;
 }
 
 export interface AuthResponse {
@@ -46,12 +48,12 @@ export const authService = {
     },
 
     async adminLogin(credentials: LoginCredentials): Promise<AuthResponse> {
-        const response = await api.post<AuthResponse>('/admin/v1/login', credentials);
+        const response = await adminApi.post<AuthResponse>('/login', credentials);
         return response.data;
     },
 
     async getAdminProfile(): Promise<User> {
-        const response = await api.get<User>('/admin/v1/me');
+        const response = await adminApi.get<User>('/me');
         return response.data;
     },
 

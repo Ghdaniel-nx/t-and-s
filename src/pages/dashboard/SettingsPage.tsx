@@ -3,7 +3,7 @@ import { Shield, Wifi, Crown, Check, Zap, Star, Lock, Moon, Sun, Camera, Bell, G
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { TierBadge } from "@/components/TierBadge";
+import { TierBadge } from "@/components/user/TierBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { storage, type UserTier, type UserSettings, type Notification } from "@/lib/storage";

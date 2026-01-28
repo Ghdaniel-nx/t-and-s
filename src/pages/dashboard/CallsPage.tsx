@@ -3,8 +3,8 @@ import { Phone, Video, Clock, Wifi, PhoneCall, Plus, Flame } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { storage, type CallRecord, type User } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import ActiveCallUI from "@/components/calls/ActiveCallUI";
-import StartCallDialog from "@/components/calls/StartCallDialog";
+import ActiveCallUI from "@/components/user/calls/ActiveCallUI";
+import StartCallDialog from "@/components/user/calls/StartCallDialog";
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
