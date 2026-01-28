@@ -1,7 +1,7 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:8000/api',
+    baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -26,16 +26,47 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        // Optional: Handle 401 errors globally (e.g., redirect to login)
-        // if (error.response && error.response.status === 401) {
-        //   localStorage.removeItem('access_token');
-        //   window.location.href = '/login';
-        // }
+        // Handle 401 errors globally (e.g., redirect to login)
+        if (error.response && error.response.status === 401) {
+            localStorage.removeItem('access_token');
+            const isAdminPath = window.location.pathname.startsWith('/admin');
+            window.location.href = isAdminPath ? '/admin/login' : '/signin';
+        }
         return Promise.reject(error);
     }
 );
 
 export default api;
+
+export const adminApi = axios.create({
+    baseURL: (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api') + '/admin/v1',
+    headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+    },
+});
+
+adminApi.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem('admin_token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+adminApi.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response && error.response.status === 401) {
+            localStorage.removeItem('admin_token');
+            window.location.href = '/admin/login';
+        }
+        return Promise.reject(error);
+    }
+);
 
 export async function request<T>(config: AxiosRequestConfig): Promise<T> {
     const response = await api.request<T>(config);

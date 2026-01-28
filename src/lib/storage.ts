@@ -807,6 +807,10 @@ export const storage = {
     setItem(KEYS.ADMIN_LOGGED_IN, false);
   },
 
+  setAdminLoggedIn: (isLoggedIn: boolean): void => {
+    setItem(KEYS.ADMIN_LOGGED_IN, isLoggedIn);
+  },
+
   // Admin user management
   toggleUserActive: (userId: string): boolean => {
     const users = storage.getAllUsers();

@@ -13,7 +13,7 @@ export default function SignIn() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
-    email: "",
+    username: "",
     password: "",
   });
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export default function SignIn() {
     e.preventDefault();
     setError("");
 
-    if (!formData.email || !formData.password) {
+    if (!formData.username || !formData.password) {
       setError("Please fill in all fields");
       return;
     }
@@ -61,7 +61,7 @@ export default function SignIn() {
       navigate("/dashboard");
     } catch (error: any) {
       console.error(error);
-      const message = error.response?.data?.message || "Invalid email or password.";
+      const message = error.response?.data?.message || "Invalid username or password.";
       setError(message);
     } finally {
       setIsLoading(false);
@@ -119,13 +119,13 @@ export default function SignIn() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="username">Username</Label>
               <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                id="username"
+                type="text"
+                placeholder="Enter your username"
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               />
             </div>
 

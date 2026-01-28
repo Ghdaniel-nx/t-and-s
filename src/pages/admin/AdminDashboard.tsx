@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Users, 
-  DollarSign, 
-  Database, 
-  Phone, 
-  LogOut, 
+import {
+  Users,
+  DollarSign,
+  Database,
+  Phone,
+  LogOut,
   Shield,
   Gift,
   Calendar,
@@ -195,9 +195,9 @@ export default function AdminDashboard() {
                           <td className="p-4">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center text-white text-sm font-medium">
-                                {user.username.charAt(0).toUpperCase()}
+                                {(user.username || user.email || "?").charAt(0).toUpperCase()}
                               </div>
-                              <span className="font-medium text-foreground">{user.username}</span>
+                              <span className="font-medium text-foreground">{user.username || user.email || "Unknown User"}</span>
                             </div>
                           </td>
                           <td className="p-4 text-sm text-muted-foreground">{user.email}</td>
@@ -206,7 +206,7 @@ export default function AdminDashboard() {
                           <td className="p-4">
                             <span className={cn(
                               "px-2 py-1 rounded-full text-xs font-medium",
-                              user.isActive !== false 
+                              user.isActive !== false
                                 ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
                                 : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                             )}>
@@ -214,8 +214,8 @@ export default function AdminDashboard() {
                             </span>
                           </td>
                           <td className="p-4">
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant={user.isActive !== false ? "destructive" : "default"}
                               onClick={() => handleToggleUserActive(user.id, user.username)}
                             >
