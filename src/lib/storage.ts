@@ -86,6 +86,9 @@ export interface Transaction {
   status: 'completed' | 'pending' | 'failed';
   createdAt: string;
   network?: NetworkProvider;
+  reference?: string; // Transaction reference from backend
+  userId?: number | string; // User ID for admin views
+  username?: string; // Username for admin views
 }
 
 export interface CallRecord {
