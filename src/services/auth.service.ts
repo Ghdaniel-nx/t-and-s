@@ -1,4 +1,5 @@
-import api, { adminApi } from './api';
+import api from '@/lib/api';
+import adminApi from '@/lib/adminApi';
 
 export interface LoginCredentials {
     email?: string;

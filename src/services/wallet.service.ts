@@ -1,4 +1,4 @@
-import api from './api';
+import api from '@/lib/api';
 import { WalletBalance } from '@/lib/storage';
 
 export const walletService = {

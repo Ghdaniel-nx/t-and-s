@@ -1,4 +1,4 @@
-import { adminApi } from './api';
+import adminApi from '@/lib/adminApi';
 import { User } from './auth.service';
 import { Transaction, DataPurchase, CallRecord } from '@/lib/storage';
 

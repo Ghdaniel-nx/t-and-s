@@ -35,7 +35,7 @@ export default function AdminLogin() {
 
       // Proper Backend Integration:
       if (response.access_token) {
-        localStorage.setItem('admin_token', response.access_token);
+        sessionStorage.setItem('admin_token', response.access_token);
         toast.success("Welcome, Admin");
         navigate("/admin/dashboard");
       } else {

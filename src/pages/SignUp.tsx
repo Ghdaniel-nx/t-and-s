@@ -88,7 +88,7 @@ export default function SignUp() {
 
       // Hybrid Sync Strategy:
       // 1. Save Real Token
-      localStorage.setItem('access_token', response.access_token);
+      sessionStorage.setItem('user_token', response.access_token);
 
       // 2. Mock Compatibility (Sync to storage.ts)
       // Create user object compatible with storage.ts

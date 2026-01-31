@@ -61,7 +61,7 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
+    const token = sessionStorage.getItem('admin_token');
     if (!token) {
       navigate("/admin");
       return;
@@ -75,7 +75,7 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error("Logout error:", error);
     }
-    localStorage.removeItem('admin_token');
+    sessionStorage.removeItem('admin_token');
     navigate("/admin");
   };
 
