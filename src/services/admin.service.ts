@@ -132,6 +132,17 @@ export const adminService = {
         return response.data;
     },
 
+    async importDataPlans(file: File): Promise<{ message: string; imported_count: number; errors: string[] }> {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await adminApi.post('/data-plans/import', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+        return response.data;
+    },
+
     async toggleDataPlanActive(planId: number): Promise<{ isActive: boolean; message: string }> {
         const response = await adminApi.post(`/data-plans/${planId}/toggle-active`);
         return response.data;

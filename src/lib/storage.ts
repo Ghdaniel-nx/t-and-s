@@ -2,7 +2,7 @@
 // Simulates backend until Laravel APIs are implemented
 
 export type UserTier = 'essential' | 'pro' | 'elite' | 'executive';
-export type NetworkProvider = 'mtn' | 'airtel' | 'glo';
+export type NetworkProvider = 'mtn' | 'airtel' | 'glo' | '9mobile';
 
 export interface User {
   id: string;

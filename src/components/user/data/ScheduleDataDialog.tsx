@@ -1,236 +1,136 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Calendar, Clock, AlertCircle, Gift, User } from "lucide-react";
-import type { DataBundle, ScheduleConfig, User as UserType } from "@/lib/storage";
-import { storage } from "@/lib/storage";
+import { Calendar as CalendarIcon, Clock, AlertCircle, Phone } from "lucide-react";
+import type { DataBundle } from "@/lib/storage";
 import { Input } from "@/components/ui/input";
-import { Check } from "lucide-react";
+import { format, addHours, startOfHour } from "date-fns";
 
 interface ScheduleDataDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   bundle: DataBundle | null;
-  onConfirm: (config: ScheduleConfig, recipientId?: string) => void;
+  onConfirm: (phoneNumber: string, scheduledFor: Date) => void;
 }
 
-// Max 5GB/day options
-const dailyOptions = [
-  { value: 0.5, label: "500MB/day" },
-  { value: 1, label: "1GB/day" },
-  { value: 2, label: "2GB/day" },
-  { value: 3, label: "3GB/day" },
-  { value: 5, label: "5GB/day" },
-];
-
-export default function ScheduleDataDialog({ 
-  open, 
-  onOpenChange, 
-  bundle, 
-  onConfirm 
+export default function ScheduleDataDialog({
+  open,
+  onOpenChange,
+  bundle,
+  onConfirm
 }: ScheduleDataDialogProps) {
-  const [dailyAmount, setDailyAmount] = useState<number>(1);
-  const [isGift, setIsGift] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
-  const [friends, setFriends] = useState<UserType[]>([]);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [scheduledTime, setScheduledTime] = useState("");
 
-  // Load friends when dialog opens
-  useMemo(() => {
+  useEffect(() => {
     if (open) {
-      setFriends(storage.getFriends());
-      setIsGift(false);
-      setSelectedUser(null);
-      setSearchQuery("");
+      // Set default date to today and time to next hour
+      const nextHour = addHours(startOfHour(new Date()), 1);
+      setScheduledDate(format(nextHour, 'yyyy-MM-dd'));
+      setScheduledTime(format(nextHour, 'HH:00'));
+      setPhoneNumber("");
     }
   }, [open]);
 
-  // Only show options that divide evenly into the bundle size
-  const validOptions = useMemo(() => {
-    if (!bundle) return [];
-    return dailyOptions.filter(opt => {
-      // Check if bundle size can be divided evenly by this option
-      const days = bundle.size / opt.value;
-      // Must be at least 1 day and must divide evenly (no remainder)
-      return days >= 1 && Number.isInteger(days);
-    });
-  }, [bundle]);
-
-  const totalDays = useMemo(() => {
-    if (!bundle || dailyAmount <= 0) return 0;
-    return Math.floor(bundle.size / dailyAmount);
-  }, [bundle, dailyAmount]);
-
-  const isValidSplit = totalDays >= 1 && (bundle?.size || 0) % dailyAmount === 0;
-
   const handleConfirm = () => {
-    if (!bundle || !isValidSplit) return;
-    if (isGift && !selectedUser) return;
+    if (!bundle || !phoneNumber || !scheduledDate || !scheduledTime) return;
 
-    const config: ScheduleConfig = {
-      dailyAmount,
-      totalDays,
-      startDate: new Date().toISOString(),
-      remainingDays: totalDays,
-    };
-    onConfirm(config, isGift ? selectedUser?.id : undefined);
+    const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}`);
+    onConfirm(phoneNumber, scheduledFor);
   };
-
-  const filteredFriends = friends.filter(f => 
-    f.username.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   if (!bundle) return null;
 
+  const isInvalidDate = () => {
+    if (!scheduledDate || !scheduledTime) return true;
+    const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}`);
+    return scheduledFor <= new Date();
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-primary" />
-            Schedule Data Delivery
+            <Clock className="w-5 h-5 text-primary" />
+            Schedule Data Purchase
           </DialogTitle>
           <DialogDescription>
-            Split {bundle.name} ({bundle.size}GB) into daily deliveries
+            Queue a {bundle.name} ({(bundle as any).volume || bundle.size}) purchase for later.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 mt-4">
-          {/* Gift toggle */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-secondary/50">
-            <Gift className="w-5 h-5 text-primary" />
-            <div className="flex-1">
-              <p className="text-sm font-medium">Send as Gift</p>
-              <p className="text-xs text-muted-foreground">Schedule data for a friend</p>
-            </div>
-            <Button 
-              variant={isGift ? "default" : "outline"} 
-              size="sm"
-              onClick={() => setIsGift(!isGift)}
-            >
-              {isGift ? "On" : "Off"}
-            </Button>
-          </div>
-
-          {/* Recipient selection for gift */}
-          {isGift && (
-            <div className="space-y-3">
-              <Label>Select Recipient</Label>
-              <Input 
-                placeholder="Search friends..." 
-                value={searchQuery} 
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <div className="max-h-32 overflow-y-auto border rounded-lg divide-y divide-border">
-                {filteredFriends.length > 0 ? (
-                  filteredFriends.map((friend) => (
-                    <button
-                      key={friend.id}
-                      onClick={() => setSelectedUser(friend)}
-                      className={`w-full flex items-center gap-3 p-3 text-left hover:bg-secondary transition-colors ${
-                        selectedUser?.id === friend.id ? 'bg-primary/10' : ''
-                      }`}
-                    >
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        {friend.username.charAt(0).toUpperCase()}
-                      </div>
-                      <span className="flex-1 text-sm font-medium">{friend.username}</span>
-                      {selectedUser?.id === friend.id && <Check className="w-4 h-4 text-primary" />}
-                    </button>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-sm text-muted-foreground">
-                    {friends.length === 0 ? "Add friends first" : "No friends found"}
-                  </div>
-                )}
-              </div>
-              {selectedUser && (
-                <div className="p-2 rounded-lg bg-primary/10 flex items-center gap-2">
-                  <User className="w-4 h-4 text-primary" />
-                  <span className="text-sm">Sending to: <strong>{selectedUser.username}</strong></span>
-                </div>
-              )}
-            </div>
-          )}
-
           <div className="space-y-3">
-            <Label>Daily Delivery Amount</Label>
-            <RadioGroup 
-              value={dailyAmount.toString()} 
-              onValueChange={(v) => setDailyAmount(parseFloat(v))}
-              className="grid grid-cols-2 gap-3"
-            >
-              {dailyOptions.map((opt) => {
-                const days = bundle.size / opt.value;
-                const isValid = days >= 1 && Number.isInteger(days);
-                
-                return (
-                  <div key={opt.value} className="relative">
-                    <RadioGroupItem
-                      value={opt.value.toString()}
-                      id={`daily-${opt.value}`}
-                      className="peer sr-only"
-                      disabled={!isValid}
-                    />
-                    <Label
-                      htmlFor={`daily-${opt.value}`}
-                      className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all
-                        ${isValid 
-                          ? "peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover:bg-secondary" 
-                          : "opacity-40 cursor-not-allowed"}
-                      `}
-                    >
-                      <span className="font-semibold text-foreground">{opt.label}</span>
-                      {isValid && (
-                        <span className="text-xs text-muted-foreground mt-1">
-                          {days} days
-                        </span>
-                      )}
-                    </Label>
-                  </div>
-                );
-              })}
-            </RadioGroup>
+            <Label htmlFor="phone">Phone Number</Label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                id="phone"
+                placeholder="08012345678"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                className="pl-10"
+              />
+            </div>
           </div>
 
-          {isValidSplit ? (
-            <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
-              <div className="flex items-center gap-2 text-primary mb-2">
-                <Clock className="w-4 h-4" />
-                <span className="font-medium">Delivery Schedule</span>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <Label htmlFor="date">Date</Label>
+              <div className="relative">
+                <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="date"
+                  type="date"
+                  min={format(new Date(), 'yyyy-MM-dd')}
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="pl-10"
+                />
               </div>
-              <p className="text-sm text-foreground">
-                {dailyAmount >= 1 ? `${dailyAmount}GB` : `${dailyAmount * 1024}MB`} will be delivered daily for{" "}
-                <strong>{totalDays} days</strong>
-                {isGift && selectedUser && <> to <strong>{selectedUser.username}</strong></>}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Starting today, ending in {totalDays} days
-              </p>
             </div>
-          ) : (
-            <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-              <div className="flex items-center gap-2 text-destructive">
-                <AlertCircle className="w-4 h-4" />
-                <span className="text-sm">
-                  This bundle cannot be split evenly with the selected option
-                </span>
+            <div className="space-y-3">
+              <Label htmlFor="time">Time</Label>
+              <div className="relative">
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="time"
+                  type="time"
+                  value={scheduledTime}
+                  onChange={(e) => setScheduledTime(e.target.value)}
+                  className="pl-10"
+                />
               </div>
+            </div>
+          </div>
+
+          {isInvalidDate() && scheduledDate && scheduledTime && (
+            <div className="flex items-center gap-2 text-xs text-destructive p-3 rounded-lg bg-destructive/10 border border-destructive/20">
+              <AlertCircle className="w-4 h-4" />
+              Scheduled time must be in the future.
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
+            <p className="text-sm font-medium text-foreground">Summary</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Purchase will be executed on <strong>{scheduledDate}</strong> at <strong>{scheduledTime}</strong> for <strong>{phoneNumber || 'a phone number'}</strong>.
+            </p>
+          </div>
+
+          <div className="flex gap-3 pt-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
               Cancel
             </Button>
-            <Button 
-              onClick={handleConfirm} 
-              disabled={!isValidSplit || (isGift && !selectedUser)} 
+            <Button
+              onClick={handleConfirm}
+              disabled={!phoneNumber || isInvalidDate()}
               className="flex-1"
             >
-              {isGift ? "Schedule Gift" : "Confirm Schedule"}
+              Schedule Purchase
             </Button>
           </div>
         </div>

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { RefreshCw, Search, Power, Edit } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { RefreshCw, Search, Power, Edit, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -17,13 +17,13 @@ interface DataPlan {
     id: number;
     network: string;
     name: string;
-    size: string;
+    volume: string;
     validity: string;
-    price: number;
-    selling_price?: number;
+    provider_price: number;
+    selling_price: number;
     is_active: boolean;
-    plan_code?: string;
-    plan_id?: string;
+    code: string;
+    provider: string;
 }
 
 export default function DataPlans() {
@@ -32,7 +32,8 @@ export default function DataPlans() {
     const [selectedNetwork, setSelectedNetwork] = useState("all");
     const [plans, setPlans] = useState<DataPlan[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [isSyncing, setIsSyncing] = useState(false);
+    const [isImporting, setIsImporting] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         fetchPlans();
@@ -55,36 +56,46 @@ export default function DataPlans() {
         }
     };
 
-    const syncPlans = async () => {
+    const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
         try {
-            setIsSyncing(true);
+            setIsImporting(true);
             toast({
-                title: "Syncing Plans",
-                description: "Fetching latest plans from Epins...",
+                title: "Importing Plans",
+                description: "Processing CSV file...",
             });
 
-            // Sync for each network
-            const networks = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
-            for (const network of networks) {
-                await adminService.syncDataPlans(network);
+            const result = await adminService.importDataPlans(file);
+
+            if (result.errors && result.errors.length > 0) {
+                toast({
+                    title: "Import Completed with Issues",
+                    description: `Imported ${result.imported_count} plans. Some rows had errors.`,
+                    variant: "destructive",
+                });
+            } else {
+                toast({
+                    title: "Import Successful",
+                    description: `Successfully imported ${result.imported_count} data plans.`,
+                });
             }
 
             // Refresh the plans list
             await fetchPlans();
-
-            toast({
-                title: "Sync Complete",
-                description: "Data plans synced successfully from Epins",
-            });
         } catch (error) {
-            console.error("Failed to sync plans:", error);
+            console.error("Failed to import plans:", error);
             toast({
-                title: "Sync Failed",
-                description: "Failed to sync plans from Epins",
+                title: "Import Failed",
+                description: "Failed to process CSV file",
                 variant: "destructive",
             });
         } finally {
-            setIsSyncing(false);
+            setIsImporting(false);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
         }
     };
 
@@ -116,7 +127,7 @@ export default function DataPlans() {
     const filteredPlans = plans.filter((plan) => {
         const matchesSearch =
             plan.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (plan.plan_code?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
+            (plan.code?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
         const matchesNetwork =
             selectedNetwork === "all" || plan.network.toUpperCase() === selectedNetwork;
         return matchesSearch && matchesNetwork;
@@ -140,10 +151,23 @@ export default function DataPlans() {
                         Manage data plans from all networks ({plans.length} total)
                     </p>
                 </div>
-                <Button onClick={syncPlans} disabled={isSyncing}>
-                    <RefreshCw className={cn("w-4 h-4 mr-2", isSyncing && "animate-spin")} />
-                    {isSyncing ? "Syncing..." : "Sync from Epins"}
-                </Button>
+                <div className="flex items-center gap-3">
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleImport}
+                        accept=".csv"
+                        className="hidden"
+                    />
+                    <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isImporting}
+                        className="bg-red-600 hover:bg-red-700 text-white"
+                    >
+                        <Upload className={cn("w-4 h-4 mr-2", isImporting && "animate-pulse")} />
+                        {isImporting ? "Importing..." : "Import CSV Data"}
+                    </Button>
+                </div>
             </div>
 
             {/* Filters */}
@@ -191,7 +215,7 @@ export default function DataPlans() {
                                     Validity
                                 </th>
                                 <th className="text-left p-4 text-sm font-semibold text-slate-900 dark:text-white">
-                                    Cost
+                                    Cost (Provider)
                                 </th>
                                 <th className="text-left p-4 text-sm font-semibold text-slate-900 dark:text-white">
                                     Selling Price
@@ -221,24 +245,24 @@ export default function DataPlans() {
                                                 <p className="font-medium text-slate-900 dark:text-white">
                                                     {plan.name}
                                                 </p>
-                                                {plan.plan_code && (
+                                                {plan.code && (
                                                     <p className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                                                        {plan.plan_code}
+                                                        {plan.code}
                                                     </p>
                                                 )}
                                             </div>
                                         </td>
                                         <td className="p-4 text-sm text-slate-600 dark:text-slate-400">
-                                            {plan.size}
+                                            {plan.volume}
                                         </td>
                                         <td className="p-4 text-sm text-slate-600 dark:text-slate-400">
                                             {plan.validity}
                                         </td>
                                         <td className="p-4 text-sm font-medium text-slate-900 dark:text-white">
-                                            ₦{parseFloat(plan.price.toString()).toLocaleString()}
+                                            ₦{parseFloat((plan.provider_price || 0).toString()).toLocaleString()}
                                         </td>
                                         <td className="p-4 text-sm font-medium text-green-600">
-                                            ₦{parseFloat((plan.selling_price || plan.price).toString()).toLocaleString()}
+                                            ₦{parseFloat((plan.selling_price || 0).toString()).toLocaleString()}
                                         </td>
                                         <td className="p-4">
                                             <span
