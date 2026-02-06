@@ -8,9 +8,12 @@ export interface LoginCredentials {
 }
 
 export interface RegisterData {
-    name: string;
+    first_name: string;
+    last_name: string;
     username: string;
     email: string;
+    phone: string;
+    bvn: string;
     password: string;
     password_confirmation: string;
     region: string;

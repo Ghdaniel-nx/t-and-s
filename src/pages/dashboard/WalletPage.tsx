@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import * as React from "react";
 import {
   Wallet,
   Plus,
@@ -43,14 +43,14 @@ const quickAmounts = [1000, 2000, 5000, 10000, 20000, 50000];
 
 export default function WalletPage() {
   const { toast } = useToast();
-  const [wallet, setWallet] = useState<WalletBalance>({ naira: 0, data: 0 });
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [showFundDialog, setShowFundDialog] = useState(false);
-  const [fundAmount, setFundAmount] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [filter, setFilter] = useState<string>("all");
+  const [wallet, setWallet] = React.useState<WalletBalance>({ naira: 0, data: 0 });
+  const [transactions, setTransactions] = React.useState<Transaction[]>([]);
+  const [showFundDialog, setShowFundDialog] = React.useState(false);
+  const [fundAmount, setFundAmount] = React.useState("");
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [filter, setFilter] = React.useState<string>("all");
 
-  useEffect(() => {
+  React.useEffect(() => {
     // Hybrid Strategy: Initial load from storage
     setWallet(storage.getWallet());
     setTransactions(storage.getTransactions());
@@ -137,6 +137,7 @@ export default function WalletPage() {
 
       {/* Balance cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Wallet Balance Card */}
         <div className="premium-card p-6 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
           <div className="flex items-start justify-between mb-4">
             <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
@@ -146,6 +147,12 @@ export default function WalletPage() {
           </div>
           <p className="text-sm text-primary-foreground/70 mb-1">Wallet Balance</p>
           <p className="text-3xl font-bold">{formatNaira(wallet.naira)}</p>
+          {wallet.virtualAccount && (
+            <div className="mt-4">
+              <p className="text-sm text-primary-foreground/70">Bank Name: {wallet.virtualAccount.bank_name}</p>
+              <p className="text-sm text-primary-foreground/70">Account Number: {wallet.virtualAccount.account_number}</p>
+            </div>
+          )}
         </div>
 
         <div className="premium-card p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white">
@@ -156,7 +163,7 @@ export default function WalletPage() {
             <ArrowUpRight className="w-5 h-5 text-white/50" />
           </div>
           <p className="text-sm text-white/70 mb-1">Data Balance</p>
-          <p className="text-3xl font-bold">{wallet.data.toFixed(2)} GB</p>
+          <p className="text-3xl font-bold">{wallet.data ? wallet.data.toFixed(2) : "0.00"} GB</p>
         </div>
       </div>
 
@@ -183,57 +190,61 @@ export default function WalletPage() {
           </div>
         </div>
 
-        {filteredTransactions.length > 0 ? (
-          <div className="premium-card divide-y divide-border">
-            {filteredTransactions.map((tx) => {
-              const Icon = getTransactionIcon(tx.type);
-              const colorClass = getTransactionColor(tx.type);
+        {/* Transaction History */}
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Transaction History</h2>
+          {filteredTransactions.length > 0 ? (
+            <div className="premium-card divide-y divide-border">
+              {filteredTransactions.map((tx) => {
+                const Icon = getTransactionIcon(tx.type);
+                const colorClass = getTransactionColor(tx.type);
 
-              return (
-                <div key={tx.id} className="flex items-center gap-4 p-4">
-                  <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", colorClass)}>
-                    <Icon className="w-5 h-5" />
+                return (
+                  <div key={tx.id} className="flex items-center gap-4 p-4">
+                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", colorClass)}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {tx.description}
+                      </p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {formatDate(tx.createdAt)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={cn(
+                        "text-sm font-semibold",
+                        tx.type === "wallet" || tx.type === "refund" ? "text-success" : "text-foreground"
+                      )}>
+                        {tx.type === "wallet" || tx.type === "refund" ? "+" : "-"}{formatNaira(tx.amount)}
+                      </p>
+                      <p className={cn(
+                        "text-xs capitalize",
+                        tx.status === "completed" ? "text-success" :
+                          tx.status === "pending" ? "text-warning" :
+                            "text-destructive"
+                      )}>
+                        {tx.status}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {tx.description}
-                    </p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatDate(tx.createdAt)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className={cn(
-                      "text-sm font-semibold",
-                      tx.type === "wallet" || tx.type === "refund" ? "text-success" : "text-foreground"
-                    )}>
-                      {tx.type === "wallet" || tx.type === "refund" ? "+" : "-"}{formatNaira(tx.amount)}
-                    </p>
-                    <p className={cn(
-                      "text-xs capitalize",
-                      tx.status === "completed" ? "text-success" :
-                        tx.status === "pending" ? "text-warning" :
-                          "text-destructive"
-                    )}>
-                      {tx.status}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="premium-card p-12 text-center">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-              <Clock className="w-8 h-8 text-muted-foreground" />
+                );
+              })}
             </div>
-            <p className="text-lg font-medium text-foreground mb-1">No transactions yet</p>
-            <p className="text-sm text-muted-foreground">
-              Fund your wallet to get started
-            </p>
-          </div>
-        )}
+          ) : (
+            <div className="premium-card p-12 text-center">
+              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                <Clock className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <p className="text-lg font-medium text-foreground mb-1">No transactions yet</p>
+              <p className="text-sm text-muted-foreground">
+                Fund your wallet to get started
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Fund Wallet Dialog */}

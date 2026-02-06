@@ -15,9 +15,11 @@ export default function SignUp() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
-    name: "",
+    first_name: "",
+    last_name: "",
     username: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
     region: "",
@@ -29,8 +31,11 @@ export default function SignUp() {
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.name.trim()) {
-      newErrors.name = "Full Name is required";
+    if (!formData.first_name.trim()) {
+      newErrors.first_name = "First name is required";
+    }
+    if (!formData.last_name.trim()) {
+      newErrors.last_name = "Last name is required";
     }
 
     if (!formData.username.trim()) {
@@ -57,6 +62,13 @@ export default function SignUp() {
       newErrors.confirmPassword = "Passwords do not match";
     }
 
+    if (!formData.phone.trim()) {
+      newErrors.phone = "Phone number is required";
+    } else if (formData.phone.length < 11) {
+      newErrors.phone = "Enter a valid phone number";
+    }
+
+
     if (!formData.region) {
       newErrors.region = "Please select your state";
     }
@@ -78,9 +90,11 @@ export default function SignUp() {
     try {
       // API Registration
       const response = await authService.register({
-        name: formData.name,
+        first_name: formData.first_name,
+        last_name: formData.last_name,
         username: formData.username,
         email: formData.email,
+        phone: formData.phone,
         password: formData.password,
         password_confirmation: formData.confirmPassword,
         region: formData.region,
@@ -154,21 +168,39 @@ export default function SignUp() {
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                placeholder="John Doe"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className={errors.name ? "border-destructive" : ""}
-              />
-              {errors.name && (
-                <p className="text-sm text-destructive flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
-                  {errors.name}
-                </p>
-              )}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="first_name">First Name</Label>
+                <Input
+                  id="first_name"
+                  placeholder="John"
+                  value={formData.first_name}
+                  onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                  className={errors.first_name ? "border-destructive" : ""}
+                />
+                {errors.first_name && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    {errors.first_name}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="last_name">Last Name</Label>
+                <Input
+                  id="last_name"
+                  placeholder="Doe"
+                  value={formData.last_name}
+                  onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                  className={errors.last_name ? "border-destructive" : ""}
+                />
+                {errors.last_name && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    {errors.last_name}
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -204,6 +236,39 @@ export default function SignUp() {
                   {errors.email}
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                placeholder="08012345678"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className={errors.phone ? "border-destructive" : ""}
+              />
+              {errors.phone && (
+                <p className="text-sm text-destructive flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.phone}
+                </p>
+              )}
+            </div>
+
+            <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 dark:bg-blue-900/10 dark:border-blue-800/20">
+              <div className="flex gap-3">
+                <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
+                  <AlertCircle className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+                    Quick Account Setup
+                  </h4>
+                  <p className="text-xs text-blue-700/80 dark:text-blue-400/80 leading-relaxed mt-0.5">
+                    We'll create a dynamic virtual account for you instantly. To upgrade to a permanent account with higher limits, you can provide your BVN once you're inside.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">

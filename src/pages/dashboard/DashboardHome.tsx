@@ -9,7 +9,9 @@ import {
   Zap,
   Crown,
   TrendingUp,
-  Clock
+  Clock,
+  Copy,
+  Check
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TierBadge } from "@/components/user/TierBadge";
@@ -79,7 +81,6 @@ export default function DashboardHome() {
 
   return (
     <div className="space-y-8 pb-20 lg:pb-0">
-      {/* Welcome header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
@@ -91,6 +92,7 @@ export default function DashboardHome() {
         </div>
         <TierBadge tier={user.tier} size="lg" />
       </div>
+
 
       {/* Balance cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -114,23 +116,68 @@ export default function DashboardHome() {
 
         {/* Wallet Balance */}
         <div className="premium-card p-6 bg-gradient-to-br from-amber-500 to-amber-600 text-white">
-          <div className="flex items-start justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
-              <Wallet className="w-6 h-6" />
+          <div className="flex flex-col h-full">
+            <div className="flex items-start justify-between mb-2">
+              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
+                <Wallet className="w-6 h-6" />
+              </div>
+              <span className="text-xs font-medium bg-white/20 px-2 py-1 rounded-full text-white">
+                Wallet Balance
+              </span>
             </div>
-            <span className="text-xs font-medium bg-white/20 px-2 py-1 rounded-full">
-              Wallet Balance
-            </span>
+
+            <p className="text-3xl font-bold mb-1">
+              {formatNaira(wallet.naira)}
+            </p>
+
+            {wallet.virtual_account ? (
+              <div className="mt-auto pt-4 border-t border-white/20">
+                <div className="flex items-end justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold mb-1">
+                      Virtual Account
+                    </p>
+                    <p className="text-sm font-medium truncate mb-0.5">
+                      {wallet.virtual_account.bank_name}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-mono font-bold tracking-wider">
+                        {wallet.virtual_account.account_number}
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-white/70 hover:text-white hover:bg-white/20 rounded-md shrink-0"
+                        onClick={() => {
+                          if (wallet.virtual_account) {
+                            navigator.clipboard.writeText(wallet.virtual_account.account_number);
+                            // Simple visual feedback could be improved if we had a toast or local state here, 
+                            // but keeping it simple as per existing logic.
+                          }
+                        }}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <Button asChild variant="secondary" size="sm" className="h-9 font-semibold shrink-0 shadow-sm bg-white text-amber-600 hover:bg-white/90">
+                    <Link to="/dashboard/wallet" className="flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                      Top-up
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Link
+                to="/dashboard/wallet"
+                className="text-sm text-white/70 hover:text-white inline-flex items-center gap-1 mt-auto"
+              >
+                Fund wallet <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            )}
           </div>
-          <p className="text-3xl font-bold mb-1">
-            {formatNaira(wallet.naira)}
-          </p>
-          <Link
-            to="/dashboard/wallet"
-            className="text-sm text-white/70 hover:text-white inline-flex items-center gap-1"
-          >
-            Fund wallet <ArrowUpRight className="w-3 h-3" />
-          </Link>
         </div>
       </div>
 

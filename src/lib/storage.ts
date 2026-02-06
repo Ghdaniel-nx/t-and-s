@@ -7,6 +7,10 @@ export type NetworkProvider = 'mtn' | 'airtel' | 'glo' | '9mobile';
 export interface User {
   id: string;
   username: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  bvn?: string;
   email: string;
   password: string; // For demo only - never store plain passwords in production
   region: string;
@@ -40,6 +44,10 @@ export interface UserSettings {
 export interface WalletBalance {
   naira: number;
   data: number; // in GB
+  virtual_account?: {
+    account_number: string;
+    bank_name: string;
+  } | null;
 }
 
 export interface DataBundle {
@@ -234,11 +242,15 @@ export const storage = {
     return null;
   },
 
-  register: (username: string, email: string, password: string, region: string): User => {
+  register: (username: string, email: string, password: string, region: string, firstName: string, lastName: string, phone: string, bvn: string): User => {
     const userId = `user_${Date.now()}`;
     const user: User = {
       id: userId,
       username,
+      firstName,
+      lastName,
+      phone,
+      bvn,
       email,
       password,
       region,
