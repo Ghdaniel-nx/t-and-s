@@ -161,29 +161,62 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Provider Status */}
+        {/* Provider Status - Epins */}
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                Provider Status
+                Provider: Epins
               </p>
               <div className="flex items-center gap-2 mt-2">
-                {stats?.providerStatus?.epins === 'up' ? (
+                {stats?.providerStatus?.epins?.status === "up" ? (
                   <>
                     <CheckCircle className="w-5 h-5 text-green-600" />
-                    <span className="text-lg font-semibold text-green-600">Epins Online</span>
+                    <span className="text-lg font-semibold text-green-600">Online</span>
                   </>
                 ) : (
                   <>
                     <XCircle className="w-5 h-5 text-red-600" />
-                    <span className="text-lg font-semibold text-red-600">Epins Offline</span>
+                    <span className="text-lg font-semibold text-red-600">Offline</span>
                   </>
                 )}
               </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Mode: {stats?.providerStatus?.epins?.mode ?? "unknown"}
+              </p>
             </div>
             <div className="w-12 h-12 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
               <Activity className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+            </div>
+          </div>
+        </div>
+
+        {/* Provider Status - VTU Africa */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                Provider: VTU Africa
+              </p>
+              <div className="flex items-center gap-2 mt-2">
+                {stats?.providerStatus?.vtu_africa?.status === "up" ? (
+                  <>
+                    <CheckCircle className="w-5 h-5 text-green-600" />
+                    <span className="text-lg font-semibold text-green-600">Online</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-5 h-5 text-red-600" />
+                    <span className="text-lg font-semibold text-red-600">Offline</span>
+                  </>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Mode: {stats?.providerStatus?.vtu_africa?.mode ?? "unknown"}
+              </p>
+            </div>
+            <div className="w-12 h-12 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+              <Activity className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             </div>
           </div>
         </div>

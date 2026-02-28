@@ -26,7 +26,16 @@ export interface User {
 export interface Notification {
   id: string;
   userId: string;
-  type: 'gift_received' | 'friend_request' | 'tier_change';
+  /**
+   * Logical notification type used by features
+   */
+  type: 'gift_received' | 'friend_request' | 'tier_change' | 'general' | 'admin';
+  /**
+   * High-level category used for UI tags
+   * - 'general'  => visible to all users
+   * - 'user'     => targeted to a specific user
+   */
+  category: 'general' | 'user';
   title: string;
   message: string;
   isRead: boolean;
@@ -44,6 +53,7 @@ export interface UserSettings {
 export interface WalletBalance {
   naira: number;
   data: number; // in GB
+  uptimePoints: number;
   virtual_account?: {
     account_number: string;
     bank_name: string;
@@ -177,7 +187,14 @@ const KEYS = {
 const getItem = <T>(key: string, defaultValue: T): T => {
   try {
     const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
+    if (!item) return defaultValue;
+    const parsed = JSON.parse(item);
+    if (Array.isArray(defaultValue) && !Array.isArray(parsed)) return defaultValue;
+    // Filter arrays for nulls
+    if (Array.isArray(parsed)) {
+      return (parsed as any[]).filter(v => v !== null && v !== undefined) as unknown as T;
+    }
+    return parsed;
   } catch {
     return defaultValue;
   }
@@ -190,9 +207,12 @@ const setItem = <T>(key: string, value: T): void => {
 // Auth Functions
 export const storage = {
   // All Users Management
-  getAllUsers: (): User[] => getItem<User[]>(KEYS.USERS, []),
+  getAllUsers: (): User[] => {
+    const users = getItem<User[]>(KEYS.USERS, []);
+    return Array.isArray(users) ? users.filter(u => u && u.id) : [];
+  },
 
-  setAllUsers: (users: User[]): void => setItem(KEYS.USERS, users),
+  setAllUsers: (users: User[]): void => setItem(KEYS.USERS, Array.isArray(users) ? users : []),
 
   getUserById: (id: string): User | null => {
     const users = storage.getAllUsers();
@@ -221,10 +241,16 @@ export const storage = {
   clearUser: (): void => {
     localStorage.removeItem(KEYS.CURRENT_USER_ID);
     localStorage.removeItem(KEYS.AUTH_TOKEN);
+    sessionStorage.removeItem("user_id");
+    sessionStorage.removeItem("user_token");
   },
 
   isAuthenticated: (): boolean => {
-    return !!localStorage.getItem(KEYS.AUTH_TOKEN) && !!localStorage.getItem(KEYS.CURRENT_USER_ID);
+    const hasToken = !!localStorage.getItem(KEYS.AUTH_TOKEN);
+    const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
+    if (!hasToken || !userId) return false;
+    // Also ensure user object exists to avoid blank page
+    return !!storage.getUserById(userId);
   },
 
   login: (email: string, password: string): User | null => {
@@ -233,12 +259,15 @@ export const storage = {
     if (user) {
       // Check if user is deactivated
       if (user.isActive === false) {
+        console.warn(`Login attempt for deactivated user: ${email}`);
         return null; // Return null for deactivated users
       }
       setItem(KEYS.AUTH_TOKEN, `token_${Date.now()}`);
       localStorage.setItem(KEYS.CURRENT_USER_ID, user.id);
+      console.log(`User logged in: ${user.username} (${user.id})`);
       return user;
     }
+    console.warn(`Login failed for email: ${email} - Invalid credentials.`);
     return null;
   },
 
@@ -268,7 +297,7 @@ export const storage = {
 
     // Initialize wallet for this user
     const wallets = getItem<Record<string, WalletBalance>>(KEYS.WALLETS, {});
-    wallets[userId] = { naira: 0, data: 0 };
+    wallets[userId] = { naira: 0, data: 0, uptimePoints: 0 };
     setItem(KEYS.WALLETS, wallets);
 
     // Initialize tier history
@@ -280,6 +309,8 @@ export const storage = {
   logout: (): void => {
     localStorage.removeItem(KEYS.AUTH_TOKEN);
     localStorage.removeItem(KEYS.CURRENT_USER_ID);
+    sessionStorage.removeItem("user_token");
+    sessionStorage.removeItem("user_id");
   },
 
   // Network Selection
@@ -298,14 +329,14 @@ export const storage = {
   // Wallet (per-user)
   getWallet: (): WalletBalance => {
     const userId = localStorage.getItem(KEYS.CURRENT_USER_ID);
-    if (!userId) return { naira: 0, data: 0 };
+    if (!userId) return { naira: 0, data: 0, uptimePoints: 0 };
     const wallets = getItem<Record<string, WalletBalance>>(KEYS.WALLETS, {});
-    return wallets[userId] || { naira: 0, data: 0 };
+    return wallets[userId] || { naira: 0, data: 0, uptimePoints: 0 };
   },
 
   getWalletByUserId: (userId: string): WalletBalance => {
     const wallets = getItem<Record<string, WalletBalance>>(KEYS.WALLETS, {});
-    return wallets[userId] || { naira: 0, data: 0 };
+    return wallets[userId] || { naira: 0, data: 0, uptimePoints: 0 };
   },
 
   setWallet: (wallet: WalletBalance): void => {

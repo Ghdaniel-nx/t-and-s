@@ -103,6 +103,7 @@ export default function SignUp() {
       // Hybrid Sync Strategy:
       // 1. Save Real Token
       sessionStorage.setItem('user_token', response.access_token);
+      sessionStorage.setItem('user_id', String(response.user.id));
 
       // 2. Mock Compatibility (Sync to storage.ts)
       // Create user object compatible with storage.ts
@@ -111,8 +112,9 @@ export default function SignUp() {
         username: response.user.username,
         email: response.user.email,
         region: response.user.region || formData.region,
-        tier: 'essential' as const,
-        createdAt: new Date().toISOString(),
+        tier: (response.user.tier_name || 'essential') as any,
+        createdAt: response.user.created_at || new Date().toISOString(),
+        avatarUrl: response.user.avatar_url,
         isActive: true,
       };
 
@@ -205,13 +207,18 @@ export default function SignUp() {
 
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                placeholder="Choose a username"
-                value={formData.username}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className={errors.username ? "border-destructive" : ""}
-              />
+              <div className="flex h-10 w-full overflow-hidden rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                <span className="flex items-center bg-muted px-3 text-sm font-bold text-muted-foreground border-r">
+                  @ts.
+                </span>
+                <input
+                  id="username"
+                  placeholder="username"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
+                  className="flex h-10 w-full bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                />
+              </div>
               {errors.username && (
                 <p className="text-sm text-destructive flex items-center gap-1">
                   <AlertCircle className="w-3 h-3" />

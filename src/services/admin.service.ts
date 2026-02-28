@@ -2,12 +2,27 @@ import adminApi from '@/lib/adminApi';
 import { User } from './auth.service';
 import { Transaction, DataPurchase, CallRecord } from '@/lib/storage';
 
+export interface AdminAccount {
+    id: number;
+    name: string;
+    email: string;
+    phone?: string | null;
+    role: 'super_admin' | 'staff';
+    avatar_url?: string | null;
+    created_at?: string;
+}
+
 export interface AdminStats {
     totalUsers: number;
     activeUsers: number;
     totalRevenue: number;
     totalDataSold: number;
     totalCalls: number;
+}
+
+export interface ProviderStatusInfo {
+    status: 'up' | 'down';
+    mode: string;
 }
 
 export interface DashboardStats {
@@ -17,7 +32,8 @@ export interface DashboardStats {
     todayProfit: number;
     failedTransactions: number;
     providerStatus: {
-        epins: 'up' | 'down';
+        epins: ProviderStatusInfo;
+        vtu_africa: ProviderStatusInfo;
         lastChecked: string;
     };
 }
@@ -39,6 +55,16 @@ export const adminService = {
     // User Management
     async getAllUsers(): Promise<User[]> {
         const response = await adminApi.get<User[]>('/users');
+        return response.data;
+    },
+
+    async getAdmins(): Promise<AdminAccount[]> {
+        const response = await adminApi.get<AdminAccount[]>('/admins');
+        return response.data;
+    },
+
+    async createAdmin(payload: { name: string; email: string; phone?: string; role: 'super_admin' | 'staff'; }): Promise<{ admin: AdminAccount; temp_password: string }> {
+        const response = await adminApi.post<{ admin: AdminAccount; temp_password: string }>('/admins', payload);
         return response.data;
     },
 
@@ -168,9 +194,9 @@ export const adminService = {
     },
 
     // Provider Status
-    async checkProviderStatus(): Promise<{ epins: 'up' | 'down' }> {
+    async checkProviderStatus(): Promise<{ epins: ProviderStatusInfo; vtu_africa: ProviderStatusInfo; lastChecked: string }> {
         // Provider status is included in dashboard stats
         const stats = await this.getDashboardStats();
-        return { epins: stats.providerStatus.epins };
+        return stats.providerStatus;
     },
 };

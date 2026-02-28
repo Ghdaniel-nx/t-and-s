@@ -39,6 +39,7 @@ export default function SignIn() {
       // Hybrid Sync Strategy:
       // 1. Save Real Token
       sessionStorage.setItem('user_token', response.access_token);
+      sessionStorage.setItem('user_id', String(response.user.id));
 
       // 2. Mock Compatibility (Sync to storage.ts)
       const mockUser = {
@@ -46,8 +47,14 @@ export default function SignIn() {
         username: response.user.username,
         email: response.user.email,
         region: response.user.region || 'unknown',
-        tier: 'essential' as const,
-        createdAt: new Date().toISOString(),
+        tier: (response.user.tier_name || 'essential') as any,
+        createdAt: response.user.created_at || new Date().toISOString(),
+        avatarUrl: response.user.avatar_url,
+        firstName: response.user.first_name,
+        lastName: response.user.last_name,
+        phone: response.user.phone,
+        bvn: response.user.bvn,
+        password: '', // not stored
         isActive: true,
       };
 
@@ -120,13 +127,19 @@ export default function SignIn() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                type="text"
-                placeholder="Enter your username"
-                value={formData.username}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              />
+              <div className="flex h-10 w-full overflow-hidden rounded-md border border-input ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                <span className="flex items-center bg-muted px-3 text-sm font-bold text-muted-foreground border-r">
+                  @ts.
+                </span>
+                <input
+                  id="username"
+                  type="text"
+                  placeholder="username"
+                  value={formData.username}
+                  onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/\s/g, '') })}
+                  className="flex h-10 w-full bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                />
+              </div>
             </div>
 
             <div className="space-y-2">

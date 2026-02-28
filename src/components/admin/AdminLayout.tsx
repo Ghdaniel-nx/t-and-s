@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate, Outlet } from "react-router-dom";
 import {
     LayoutDashboard,
@@ -17,6 +17,7 @@ import {
     UserCog,
     Settings,
     Wifi,
+    UserCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -50,10 +51,7 @@ const navigation = [
         name: "Transactions",
         icon: Receipt,
         children: [
-            { name: "All Transactions", href: "/admin/transactions" },
-            { name: "Successful", href: "/admin/transactions?status=success" },
-            { name: "Failed", href: "/admin/transactions?status=failed" },
-            { name: "Pending", href: "/admin/transactions?status=pending" },
+            { name: "Transactions", href: "/admin/transactions" },
         ],
     },
     {
@@ -69,9 +67,7 @@ const navigation = [
         name: "Providers",
         icon: Wifi,
         children: [
-            { name: "Epins Settings", href: "/admin/providers/epins" },
-            { name: "API Status", href: "/admin/providers/status" },
-            { name: "Sync Logs", href: "/admin/providers/logs" },
+            { name: "Providers", href: "/admin/providers" },
         ],
     },
     {
@@ -98,7 +94,7 @@ const navigation = [
         children: [
             { name: "General Settings", href: "/admin/settings/general" },
             { name: "Payment Gateways", href: "/admin/settings/payments" },
-            { name: "Notifications", href: "/admin/settings/notifications" },
+            { name: "Broadcast", href: "/admin/settings/notifications" },
             { name: "Security", href: "/admin/settings/security" },
         ],
     },
@@ -108,11 +104,18 @@ export function AdminLayout() {
     const location = useLocation();
     const navigate = useNavigate();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [adminName, setAdminName] = useState<string>("Admin");
     const [expandedItems, setExpandedItems] = useState<string[]>([
         "Users",
         "Data Services",
         "Transactions",
     ]);
+
+    useEffect(() => {
+        authService.getAdminProfile().then((data: any) => {
+            if (data?.name) setAdminName(data.name);
+        }).catch(() => { });
+    }, []);
 
     const handleLogout = async () => {
         try {
@@ -264,6 +267,14 @@ export function AdminLayout() {
                             <LogOut className="w-4 h-4 mr-2" />
                             Logout
                         </Button>
+                        {/* Profile Icon */}
+                        <Link
+                            to="/admin/profile"
+                            title={adminName}
+                            className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white font-semibold text-sm hover:opacity-90 transition-opacity shrink-0"
+                        >
+                            {adminName.charAt(0).toUpperCase()}
+                        </Link>
                     </div>
                 </header>
 

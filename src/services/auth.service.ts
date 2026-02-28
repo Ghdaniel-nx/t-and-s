@@ -42,11 +42,17 @@ export interface AuthResponse {
 
 export const authService = {
     async login(credentials: LoginCredentials): Promise<AuthResponse> {
+        if (credentials.username && !credentials.username.startsWith('@ts.')) {
+            credentials.username = `@ts.${credentials.username}`;
+        }
         const response = await api.post<AuthResponse>('/v1/auth/login', credentials);
         return response.data;
     },
 
     async register(data: RegisterData): Promise<AuthResponse> {
+        if (data.username && !data.username.startsWith('@ts.')) {
+            data.username = `@ts.${data.username}`;
+        }
         const response = await api.post<AuthResponse>('/v1/auth/register', data);
         return response.data;
     },

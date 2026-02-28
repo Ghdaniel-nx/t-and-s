@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { UserTier } from "@/lib/storage";
-import { Crown, Star, Zap, Shield } from "lucide-react";
+import { Crown, Zap, ShieldCheck, Diamond } from "lucide-react";
 
 interface TierBadgeProps {
   tier: UserTier;
@@ -11,22 +11,22 @@ interface TierBadgeProps {
 
 const tierConfig = {
   essential: {
-    label: "Essential",
-    icon: Shield,
+    label: "Essential Member",
+    icon: ShieldCheck,
     className: "tier-essential",
   },
   pro: {
-    label: "Pro",
+    label: "Pro Member",
     icon: Zap,
     className: "tier-pro",
   },
   elite: {
-    label: "Elite",
-    icon: Star,
+    label: "Elite Member",
+    icon: Diamond,
     className: "tier-elite",
   },
   executive: {
-    label: "Executive",
+    label: "Executive Partner",
     icon: Crown,
     className: "tier-executive",
   },

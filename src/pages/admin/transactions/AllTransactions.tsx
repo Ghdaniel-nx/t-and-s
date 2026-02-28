@@ -1,18 +1,12 @@
 import { useState, useEffect } from "react";
-import { Search, Filter, RefreshCw, DollarSign } from "lucide-react";
+import { Search, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services/admin.service";
 import { Transaction } from "@/lib/storage";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AllTransactions() {
     const { toast } = useToast();
@@ -74,7 +68,7 @@ export default function AllTransactions() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">All Transactions</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Transactions</h1>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
                         Monitor all platform transactions
                     </p>
@@ -85,7 +79,7 @@ export default function AllTransactions() {
                 </Button>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col gap-4">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <Input
@@ -96,17 +90,15 @@ export default function AllTransactions() {
                         className="pl-10"
                     />
                 </div>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full sm:w-[200px]">
-                        <SelectValue placeholder="Filter by status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Status</SelectItem>
-                        <SelectItem value="completed">Completed</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="failed">Failed</SelectItem>
-                    </SelectContent>
-                </Select>
+
+                <Tabs value={statusFilter} onValueChange={setStatusFilter}>
+                    <TabsList className="w-full sm:w-auto">
+                        <TabsTrigger value="all">All</TabsTrigger>
+                        <TabsTrigger value="completed">Completed</TabsTrigger>
+                        <TabsTrigger value="pending">Pending</TabsTrigger>
+                        <TabsTrigger value="failed">Failed</TabsTrigger>
+                    </TabsList>
+                </Tabs>
             </div>
 
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">

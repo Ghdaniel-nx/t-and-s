@@ -144,21 +144,30 @@
   }
 
   .tier-essential {
-    @apply bg-slate-100 text-slate-600;
+    @apply bg-slate-100 text-slate-600 border-slate-200/50;
+    border-width: 1px;
   }
 
   .tier-pro {
-    @apply bg-blue-50 text-blue-600 ring-1 ring-blue-200;
+    background: linear-gradient(135deg, hsl(217 91% 95%) 0%, hsl(217 91% 90%) 100%);
+    @apply text-blue-600 border-blue-200;
+    border-width: 1px;
+    box-shadow: 0 0 10px -2px hsla(217, 91%, 60%, 0.1);
   }
 
   .tier-elite {
     background: linear-gradient(135deg, hsl(38 92% 95%) 0%, hsl(28 87% 92%) 100%);
-    @apply text-amber-700 ring-1 ring-amber-300;
+    @apply text-amber-700 border-amber-300;
+    border-width: 1px;
+    box-shadow: 0 0 15px -3px hsla(38, 92%, 50%, 0.15);
   }
 
   .tier-executive {
-    background: linear-gradient(135deg, hsl(280 68% 95%) 0%, hsl(38 92% 95%) 100%);
-    @apply text-purple-700 ring-1 ring-purple-300;
+    background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+    @apply text-amber-400 border-amber-500/30;
+    border-width: 1px;
+    box-shadow: 0 0 20px -5px hsla(38, 92%, 50%, 0.3);
+    text-shadow: 0 0 8px hsla(38, 92%, 50%, 0.2);
   }
 
   /* Premium Card Styles */

@@ -4,7 +4,7 @@ import {
   Wifi,
   Wallet,
   ArrowUpRight,
-  Phone,
+  MessageSquare,
   Users,
   Zap,
   Crown,
@@ -18,7 +18,7 @@ import { TierBadge } from "@/components/user/TierBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { storage, type Transaction, type WalletBalance } from "@/lib/storage";
 import { walletService } from "@/services/wallet.service";
-import { cn } from "@/lib/utils";
+import { cn, formatUsername } from "@/lib/utils";
 
 function formatNaira(amount: number): string {
   return new Intl.NumberFormat("en-NG", {
@@ -74,8 +74,8 @@ export default function DashboardHome() {
 
   const quickActions = [
     { icon: Wifi, label: "Buy Data", href: "/dashboard/data", color: "bg-blue-500" },
-    { icon: Phone, label: "Start Call", href: "/dashboard/calls", color: "bg-green-500" },
-    { icon: Users, label: "Data Pool", href: "/dashboard/data", color: "bg-purple-500" },
+    { icon: MessageSquare, label: "Messaging", href: "/chat", color: "bg-green-500" },
+    { icon: Users, label: "Data Pool", href: "/dashboard/pools", color: "bg-purple-500" },
     { icon: Wallet, label: "Fund Wallet", href: "/dashboard/wallet", color: "bg-amber-500" },
   ];
 
@@ -84,7 +84,7 @@ export default function DashboardHome() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
-            Welcome back, {user.username}
+            Welcome back, {formatUsername(user.username)}
           </h1>
           <p className="text-muted-foreground">
             Here's your connectivity overview
@@ -103,14 +103,14 @@ export default function DashboardHome() {
               <Wifi className="w-6 h-6" />
             </div>
             <span className="text-xs font-medium bg-white/20 px-2 py-1 rounded-full">
-              Data Balance
+              Uptime Points
             </span>
           </div>
           <p className="text-3xl font-bold mb-1">
-            {formatData(wallet.data)}
+            {wallet.uptimePoints.toLocaleString()}
           </p>
           <p className="text-sm text-white/70">
-            Valid for 30 days
+            Earned from data purchases
           </p>
         </div>
 

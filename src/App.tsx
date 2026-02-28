@@ -11,8 +11,12 @@ import DashboardHome from "./pages/dashboard/DashboardHome";
 import DataPage from "./pages/dashboard/DataPage";
 import WalletPage from "./pages/dashboard/WalletPage";
 import CallsPage from "./pages/dashboard/CallsPage";
+import ChatPage from "./pages/dashboard/ChatPage";
 import ContactsPage from "./pages/dashboard/ContactsPage";
 import SettingsPage from "./pages/dashboard/SettingsPage";
+import PoolsPage from "./pages/dashboard/PoolsPage";
+import UserProfile from "./pages/dashboard/UserProfile";
+import DocsPage from "./pages/dashboard/DocsPage";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AllUsers from "./pages/admin/users/AllUsers";
@@ -39,6 +43,7 @@ import Payouts from "./pages/admin/wallets/Payouts";
 import EpinsSettings from "./pages/admin/providers/EpinsSettings";
 import APIStatus from "./pages/admin/providers/APIStatus";
 import SyncLogs from "./pages/admin/providers/SyncLogs";
+import Providers from "./pages/admin/providers/Providers";
 
 // Reports
 import SalesReport from "./pages/admin/reports/SalesReport";
@@ -55,6 +60,7 @@ import GeneralSettings from "./pages/admin/settings/GeneralSettings";
 import PaymentGateways from "./pages/admin/settings/PaymentGateways";
 import Notifications from "./pages/admin/settings/Notifications";
 import Security from "./pages/admin/settings/Security";
+import AdminProfile from "./pages/admin/AdminProfile";
 
 const AdminProtectedRoute = () => {
   const token = sessionStorage.getItem('admin_token');
@@ -82,9 +88,16 @@ const App = () => (
             <Route index element={<DashboardHome />} />
             <Route path="data" element={<DataPage />} />
             <Route path="wallet" element={<WalletPage />} />
-            <Route path="calls" element={<CallsPage />} />
             <Route path="contacts" element={<ContactsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="profile" element={<UserProfile />} />
+            <Route path="pools" element={<PoolsPage />} />
+            <Route path="docs" element={<DocsPage />} />
+          </Route>
+
+          {/* Messaging/Chat Route */}
+          <Route element={<DashboardLayout />}>
+            <Route path="/chat" element={<ChatPage />} />
           </Route>
 
           {/* Admin routes */}
@@ -114,6 +127,7 @@ const App = () => (
               <Route path="/admin/wallets/payouts" element={<Payouts />} />
 
               {/* Providers */}
+              <Route path="/admin/providers" element={<Providers />} />
               <Route path="/admin/providers/epins" element={<EpinsSettings />} />
               <Route path="/admin/providers/status" element={<APIStatus />} />
               <Route path="/admin/providers/logs" element={<SyncLogs />} />
@@ -133,6 +147,8 @@ const App = () => (
               <Route path="/admin/settings/payments" element={<PaymentGateways />} />
               <Route path="/admin/settings/notifications" element={<Notifications />} />
               <Route path="/admin/settings/security" element={<Security />} />
+              {/* Admin Profile */}
+              <Route path="/admin/profile" element={<AdminProfile />} />
             </Route>
           </Route>
 
